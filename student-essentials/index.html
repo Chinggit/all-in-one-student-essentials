@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Student Essentials: your school day, in one place</title>
+  <meta name="description" content="Track classes, tasks, your allowance and study time in one private place that lives on your device." />
+  <meta name="theme-color" content="#532b88" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23532b88'/%3E%3Cpath d='M16 10c-2.4-1.7-5.4-2.3-8-1.8v13c2.6-.5 5.6.1 8 1.8 2.4-1.7 5.4-2.3 8-1.8v-13c-2.6-.5-5.6.1-8 1.8zM16 10v13' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preload" href="fonts/GeneralSans-Variable.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<!-- Icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-9-1.5v14c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5v-14C17 4 14 4.5 12 6zM12 6v14"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></symbol>
+  <symbol id="i-tasks" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-percent" viewBox="0 0 24 24"><path d="M19 5L5 19M7.5 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM16.5 18a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h12l-2 4 2 4H5"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 7l12-3v3M16 14h2"/></symbol>
+  <symbol id="i-jar" viewBox="0 0 24 24"><path d="M8 3h8M7 6h10v13a2 2 0 01-2 2H9a2 2 0 01-2-2zM10 12h4"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><path d="M12 21a8 8 0 100-16 8 8 0 000 16zM12 9v4l2.5 1.5M9.5 2h5"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/></symbol>
+  <symbol id="i-calc" viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 7h6M9 12h1M12 12h1M9 16h1M12 16h1M15 16h0"/></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 006 0zM19 7l-3 7a3 3 0 006 0z"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></symbol>
+  <symbol id="i-text" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h16"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM9 9h.01M15 15h.01M15 9h.01M9 15h.01"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><path d="M5 11h14v10H5zM8 11V7a4 4 0 018 0v4"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
+</svg>
+
+<a class="sr-only" href="#features">Skip to content</a>
+
+<!-- ================= LANDING ================= -->
+<div id="landing">
+  <header class="nav" id="nav">
+    <div class="wrap">
+      <a href="#top" class="brand"><span class="brand-mark"><svg class="icon"><use href="#i-book"/></svg></span>Student Essentials</a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="#features">Features</a><a href="#how-it-works">How it works</a><a href="#faq">FAQ</a>
+      </nav>
+      <div class="nav-actions" id="nav-actions"></div>
+      <button class="icon-btn nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-drawer" aria-label="Menu"><svg class="icon"><use href="#i-menu"/></svg></button>
+    </div>
+    <div class="nav-drawer" id="nav-drawer" hidden>
+      <a href="#features">Features</a><a href="#how-it-works">How it works</a><a href="#faq">FAQ</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <h1>Your school day, in one place.</h1>
+          <p class="lead">Open it and see your next class, what’s due, and how much allowance is left. No setup tour, no server, nothing to sync.</p>
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="#/signup" data-start>Get started free</a>
+            <a class="btn btn-ghost" href="#features">See what’s inside</a>
+          </div>
+          <p class="hero-note">Works on phones and laptops. Your data stays in your browser.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="section tinted">
+      <div class="wrap">
+        <div class="section-head"><h2>Everything a school week needs</h2><p>Four small toolkits. Each one opens straight into a working tool.</p></div>
+        <div class="features">
+          <a class="feature" href="#/home" data-start><span class="feature-ic"><svg class="icon"><use href="#i-tasks"/></svg></span><h3>Keep up with schoolwork</h3><p>Track tasks, set priorities and see your class times by day.</p></a>
+          <a class="feature" href="#/budget" data-start><span class="feature-ic"><svg class="icon"><use href="#i-wallet"/></svg></span><h3>Plan your allowance</h3><p>Set a weekly budget, log spending and watch a savings goal fill up.</p></a>
+          <a class="feature" href="#/timer" data-start><span class="feature-ic"><svg class="icon"><use href="#i-timer"/></svg></span><h3>Study with focus</h3><p>Timed focus blocks with short breaks, plus quick notes.</p></a>
+          <a class="feature" href="#/calculator" data-start><span class="feature-ic"><svg class="icon"><use href="#i-calc"/></svg></span><h3>Handy everyday tools</h3><p>Scientific calculator, unit and number converter, word counter and more.</p></a>
+        </div>
+      </div>
+    </section>
+
+    <section id="how-it-works" class="section">
+      <div class="wrap">
+        <div class="section-head"><h2>Three steps to get organized</h2></div>
+        <div class="steps">
+          <div class="step"><h3>Add your classes</h3><p>Subject, day, start and end time, and room.</p></div>
+          <div class="step"><h3>List your tasks</h3><p>Give each one a due date and a priority.</p></div>
+          <div class="step"><h3>Check Today daily</h3><p>See your next class and tick off finished work.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="privacy" class="section tinted" style="padding-block:clamp(2.5rem,5vw,4rem)">
+      <div class="wrap privacy">
+        <span class="feature-ic"><svg class="icon"><use href="#i-lock"/></svg></span>
+        <div><h2>Your data stays on your device</h2><p>Classes, tasks and budgets are saved in this browser only. Nothing is uploaded. You can export a backup file any time from Account.</p></div>
+      </div>
+    </section>
+
+    <section id="faq" class="section">
+      <div class="wrap">
+        <div class="section-head"><h2>Questions</h2></div>
+        <div class="faq">
+          <details><summary><svg class="icon"><use href="#i-chev"/></svg>Do I need an account?</summary><p>An account keeps each person’s workspace separate on a shared computer. It’s created on this device and never leaves it.</p></details>
+          <details><summary><svg class="icon"><use href="#i-chev"/></svg>Where is my data saved?</summary><p>In your browser’s local storage. It’s fast and private, but it only exists on the device and browser you used.</p></details>
+          <details><summary><svg class="icon"><use href="#i-chev"/></svg>Can I lose my data?</summary><p>Clearing site data or using a private window will erase it. Use Export backup in Account now and then, and Import to restore.</p></details>
+          <details><summary><svg class="icon"><use href="#i-chev"/></svg>Does it work on phones?</summary><p>Yes. It’s built mobile first, so you can check your next room or due date between classes.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="section cta">
+      <div class="wrap"><h2>Ready to get organized?</h2><p>Start with your first class or task.</p><a class="btn" href="#/signup" data-start>Get started</a></div>
+    </section>
+  </main>
+  <footer class="footer">Student Essentials · © 2026</footer>
+</div>
+
+<!-- ================= AUTH ================= -->
+<div class="auth" id="auth" role="dialog" aria-modal="true" aria-labelledby="auth-title" hidden>
+  <aside class="auth-side">
+    <a href="#top" class="brand" data-close-auth><span class="brand-mark"><svg class="icon"><use href="#i-book"/></svg></span>Student Essentials</a>
+    <div class="auth-side-body">
+      <span class="feature-ic"><svg class="icon"><use href="#i-book"/></svg></span>
+      <h2 id="auth-side-h">Pick up where you left off</h2>
+      <p id="auth-side-p">Your classes and tasks are waiting on this device.</p>
+    </div>
+    <button class="back-link" data-close-auth type="button"><svg class="icon"><use href="#i-chev"/></svg>Back to home</button>
+  </aside>
+  <div class="auth-main">
+    <div class="auth-bar"><a href="#top" class="brand" data-close-auth>Student Essentials</a><button class="back-link" data-close-auth type="button"><svg class="icon"><use href="#i-chev"/></svg>Home</button></div>
+    <div class="auth-form-wrap">
+      <div style="width:min(400px,100%);display:grid;gap:1rem">
+        <div id="auth-banner" class="banner" role="alert" hidden></div>
+
+        <form id="login-form" class="auth-form" novalidate>
+          <div><h1 id="auth-title">Log in</h1><p class="sub">Welcome back.</p></div>
+          <div class="field"><label for="l-email">Email</label><input class="input" id="l-email" type="email" autocomplete="email" required aria-describedby="l-email-e" /><p class="err" id="l-email-e"></p></div>
+          <div class="field"><label for="l-pw">Password</label>
+            <div class="pw-row"><input class="input" id="l-pw" type="password" autocomplete="current-password" required aria-describedby="l-pw-e" /><button class="btn btn-ghost" type="button" data-toggle-pw="l-pw" aria-label="Show password">Show</button></div>
+            <p class="err" id="l-pw-e"></p></div>
+          <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center">
+            <label class="check"><input type="checkbox" id="l-remember" checked />Remember me</label>
+            <button type="button" class="link-btn" data-auth="forgot" style="font-size:.85rem">Forgot password?</button>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit">Log in</button>
+          <p class="muted" style="font-size:.9rem">New here? <button type="button" class="link-btn" data-auth="signup">Create account</button></p>
+        </form>
+
+        <form id="signup-form" class="auth-form" novalidate hidden>
+          <div><h1>Create account</h1><p class="sub">Free, and it stays on this device.</p></div>
+          <div class="field"><label for="s-name">Full name</label><input class="input" id="s-name" autocomplete="name" required aria-describedby="s-name-e" /><p class="err" id="s-name-e"></p></div>
+          <div class="field"><label for="s-email">Email</label><input class="input" id="s-email" type="email" autocomplete="email" required aria-describedby="s-email-e" /><p class="err" id="s-email-e"></p></div>
+          <div class="field"><label for="s-pw">Password</label>
+            <div class="pw-row"><input class="input" id="s-pw" type="password" autocomplete="new-password" required aria-describedby="s-pw-h s-pw-e" /><button class="btn btn-ghost" type="button" data-toggle-pw="s-pw" aria-label="Show password">Show</button></div>
+            <p class="hint" id="s-pw-h">At least 8 characters.</p><p class="err" id="s-pw-e"></p></div>
+          <div class="field"><label for="s-pw2">Confirm password</label><input class="input" id="s-pw2" type="password" autocomplete="new-password" required aria-describedby="s-pw2-e" /><p class="err" id="s-pw2-e"></p></div>
+          <button class="btn btn-primary btn-block" type="submit">Create account</button>
+          <p class="muted" style="font-size:.9rem">Already have one? <button type="button" class="link-btn" data-auth="login">Log in</button></p>
+        </form>
+
+        <form id="forgot-form" class="auth-form" novalidate hidden>
+          <div><h1>Reset password</h1><p class="sub">Accounts live only on this device, so there’s no email to send. Choose a new password for your account here.</p></div>
+          <div class="field"><label for="f-email">Email</label><input class="input" id="f-email" type="email" autocomplete="email" required aria-describedby="f-email-e" /><p class="err" id="f-email-e"></p></div>
+          <div class="field"><label for="f-pw">New password</label><input class="input" id="f-pw" type="password" autocomplete="new-password" required aria-describedby="f-pw-e" /><p class="err" id="f-pw-e"></p></div>
+          <button class="btn btn-primary btn-block" type="submit">Set new password</button>
+          <button type="button" class="link-btn" data-auth="login" style="justify-self:start">Back to log in</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div class="app" id="app" hidden>
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="sidebar" id="sidebar" aria-label="Dashboard">
+    <div class="side-scroll">
+      <div class="side-head">
+        <a href="#/home" class="brand"><span class="brand-mark"><svg class="icon"><use href="#i-book"/></svg></span>Student Essentials</a>
+        <div class="side-head-actions">
+          <button class="icon-btn" id="theme-toggle" aria-label="Switch to dark theme" title="Toggle theme">
+            <svg class="icon theme-sun"><use href="#i-sun"/></svg>
+            <svg class="icon theme-moon"><use href="#i-moon"/></svg>
+          </button>
+          <button class="icon-btn" id="side-close" aria-label="Close menu" style="display:none"><svg class="icon"><use href="#i-x"/></svg></button>
+        </div>
+      </div>
+      <nav id="side-nav" aria-label="Tools"></nav>
+    </div>
+    <div class="side-foot">
+      <a class="me" href="#/account" style="text-decoration:none"><span class="avatar" id="me-av">SE</span><span><b id="me-name">Student</b><span>Account</span></span></a>
+    </div>
+  </aside>
+  <div class="stage" id="stage">
+    <div class="topbar"><button class="icon-btn" id="side-open" aria-label="Open menu"><svg class="icon"><use href="#i-menu"/></svg></button><b id="top-title">Today</b></div>
+    <main id="view" class="view" tabindex="-1"></main>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<script src="js/app.js"></script>
+</body>
+</html>
+

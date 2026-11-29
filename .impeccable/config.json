@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "icon-tile-stack",
+        "value": "*",
+        "files": [
+          "student-essentials/index.html"
+        ],
+        "createdAt": "2026-11-28T08:12:33.487Z",
+        "reason": "user confirmed: explicitly requested card-form features with icon tile stacked above heading; restored per direct instruction"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "student-essentials/css/style.css"
+        ],
+        "createdAt": "2026-11-28T10:44:07.468Z",
+        "reason": "false positive: border-left on .segment:last-child is a standard divider between adjacent options in a segmented control, not a side-tab accent on one rounded box"
+      }
+    ]
+  }
+}
