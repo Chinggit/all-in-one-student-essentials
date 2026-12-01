@@ -28,29 +28,36 @@ const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
 const toast = (msg, type = '') => { const t = document.createElement('div'); t.className = 'toast ' + type; t.textContent = msg; $('#toasts').append(t); while ($('#toasts').children.length > 3) $('#toasts').firstChild.remove(); setTimeout(() => t.remove(), 3200); };
 
 /* ================= Storage ================= */
-let root = { users: [], data: {}, session: null };
+let root = { users: [], data: {}, settings: {}, session: null };
 let storageOk = true;
 try { root = Object.assign(root, JSON.parse(localStorage.getItem(NS) || '{}')); } catch { /* start fresh */ }
 const persist = () => { try { localStorage.setItem(NS, JSON.stringify(root)); } catch { if (storageOk) { storageOk = false; toast('Browser storage is blocked, so changes will not be saved.', 'error'); } } };
 const defaults = () => ({ classes: [], tasks: [], exams: [], budget: 0, expenses: [], savings: { title: '', target: 0, saved: 0, log: [] }, sessions: [], grades: [{ id: uid(), name: '', score: '', weight: '' }], target: '', notes: [] });
 let user = null, D = null;
-function loadUser(email) {
-  user = root.users.find(u => u.email === email) || null;
-  D = user ? Object.assign(defaults(), root.data[user.email] || {}) : null;
-  if (user) root.data[user.email] = D;
+function loadUser(id) {
+  if (id === 'guest') { user = { id: 'guest', name: 'Guest', isGuest: true }; D = Object.assign(defaults(), root.data.guest || {}); root.data.guest = D; return; }
+  user = root.users.find(u => u.id === id) || null;
+  D = user ? Object.assign(defaults(), root.data[user.id] || {}) : null;
+  if (user) root.data[user.id] = D;
 }
 const save = () => persist();
-(() => { let e = root.session; try { e = e || sessionStorage.getItem(NS + ':s'); } catch { } loadUser(e); })();
+(() => { let e = root.session; try { e = e || sessionStorage.getItem(NS + ':s'); } catch { } loadUser(e || 'guest'); })();
 
-async function hashPw(email, pw) {
+const PBKDF2_ITERS = 100000;
+async function deriveKey(pw, salt) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', iterations: PBKDF2_ITERS, salt }, base, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+}
+async function hashPw(pw, salt) {
+  const b = await crypto.subtle.sign('HMAC', await deriveKey(pw, salt), new ArrayBuffer(0));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+function newSalt() { return crypto.getRandomValues(new Uint8Array(16)); }
+function legacyHash(email, pw) {
   const s = email + '\u0000' + pw + '\u0000se1';
-  if (window.crypto && crypto.subtle) {
-    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
-    return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
-  }
   let h = 5381; for (const c of s) h = ((h << 5) + h + c.charCodeAt(0)) | 0; return 'f' + h;
 }
-const validEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+const validEmail = e => e && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 
 /* ================= Routing ================= */
 const NAV = [
@@ -62,20 +69,53 @@ const NAV = [
 ];
 const TITLES = { account: 'Account' };
 NAV.forEach(n => Array.isArray(n[1]) ? n[1].forEach(i => TITLES[i[0]] = i[1]) : TITLES[n[0]] = n[1]);
-let cur = 'home', pending = 'home';
+let cur = 'home', pending = null;
 const S = { filter: 'open', note: null, noteQ: '' };
 
+function scrollToAnchor(hash) {
+  const id = hash.slice(1);
+  if (!id) { window.scrollTo(0, 0); return; }
+  const el = document.getElementById(id);
+  if (!el) return;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduced) { el.scrollIntoView(); return; }
+  el.scrollIntoView({ behavior: 'smooth' });
+}
+
+function showView(name) {
+  const landing = name === 'landing';
+  $('#landing').inert = !landing;
+  $('#auth').hidden = name !== 'auth';
+  $('#app').hidden = name !== 'app';
+  document.body.classList.toggle('locked', !landing);
+  $('#skip-link').href = landing ? '#features' : (name === 'auth' ? '#auth' : '#view');
+  if (name === 'auth') { $('#auth').classList.remove('auth-in'); void $('#auth').offsetHeight; $('#auth').classList.add('auth-in'); }
+  if (name === 'app') { $('#view').classList.remove('view-in'); void $('#view').offsetHeight; $('#view').classList.add('view-in'); }
+}
+
 function route() {
-  const name = (location.hash.match(/^#\/(.+)$/) || [])[1];
-  if (['login', 'signup', 'forgot'].includes(name)) {
-    if (user && name !== 'forgot') return location.replace('#/home');
-    show('auth'); showAuth(name); return;
+  const hash = location.hash;
+  const m = hash.match(/^#\/(.+)$/);
+  if (m) {
+    const name = m[1];
+    if (['login', 'signup', 'forgot'].includes(name)) {
+      if (user && name !== 'forgot') return location.replace('#/home');
+      showView('auth'); showAuth(name); return;
+    }
+    if (TITLES[name]) {
+      if (!user) { pending = name; return location.replace('#/login'); }
+      showView('app'); cur = name; render(); return;
+    }
+    showView('app'); cur = 'notfound'; V.notfound(); render(); return;
   }
-  if (name && TITLES[name]) {
-    if (!user) { pending = name; return location.replace('#/login'); }
-    show('app'); cur = name; render(); return;
-  }
-  show('landing'); paintNavActions();
+  showView('landing'); paintNavActions();
+  $$('.nav-links a, #nav-drawer a').forEach(a => {
+    const active = a.getAttribute('href') === hash;
+    active ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  });
+  const anchor = hash.slice(1);
+  if (anchor) scrollToAnchor(hash);
+  else setTimeout(() => { const h = $('#top h1'); if (h) h.focus(); }, 0);
 }
 window.addEventListener('hashchange', route);
 
@@ -87,16 +127,6 @@ function paintNavActions() {
   $$('[data-start]').forEach(a => { if (user && a.getAttribute('href') === '#/signup') a.setAttribute('href', '#/home'); });
 }
 window.addEventListener('scroll', () => $('#nav').classList.toggle('scrolled', scrollY > 8), { passive: true });
-
-/* ================= Animations ================= */
-function show(which) {
-  $('#landing').inert = which !== 'landing';
-  $('#auth').hidden = which !== 'auth';
-  $('#app').hidden = which !== 'app';
-  document.body.classList.toggle('locked', which !== 'landing');
-  if (which === 'auth') { $('#auth').classList.remove('auth-in'); void $('#auth').offsetHeight; $('#auth').classList.add('auth-in'); }
-  if (which === 'app') { $('#view').classList.remove('view-in'); void $('#view').offsetHeight; $('#view').classList.add('view-in'); }
-}
 
 /* scroll reveal on landing */
 const revealOnScroll = () => {
@@ -135,8 +165,7 @@ themeBtn.addEventListener('click', e => { e.preventDefault(); themeDark(); const
 const forms = { login: $('#login-form'), signup: $('#signup-form'), forgot: $('#forgot-form') };
 const SIDE = {
   login: ['Pick up where you left off', 'Your classes and tasks are waiting on this device.'],
-  signup: ['Start your organized semester', 'Classes, tasks and study tools in one private workspace.'],
-  forgot: ['Get back in', 'Choose a new password and you’re set.']
+  signup: ['Start your organized semester', 'Classes, tasks and study tools in one private workspace.']
 };
 function banner(msg, type = 'error') { const b = $('#auth-banner'); b.textContent = msg; b.className = 'banner ' + type; b.hidden = !msg; }
 function clearErrs() { banner(''); $$('#auth .err').forEach(e => e.textContent = ''); $$('#auth .input').forEach(i => i.removeAttribute('aria-invalid')); }
@@ -145,7 +174,7 @@ function showAuth(mode) {
   clearErrs();
   Object.entries(forms).forEach(([k, f]) => f.hidden = k !== mode);
   $('#auth-side-h').textContent = SIDE[mode][0]; $('#auth-side-p').textContent = SIDE[mode][1];
-  document.title = { login: 'Log in', signup: 'Create account', forgot: 'Reset password' }[mode] + ' · Student Essentials';
+  document.title = { login: 'Log in', signup: 'Create account' }[mode] + ' · Student Essentials';
   const f = $('input', forms[mode]); if (f) setTimeout(() => f.focus(), 30);
 }
 $('#auth').addEventListener('click', e => {
@@ -154,46 +183,58 @@ $('#auth').addEventListener('click', e => {
   if (t) { const i = $('#' + t.dataset.togglePw), h = i.type === 'password'; i.type = h ? 'text' : 'password'; t.textContent = h ? 'Hide' : 'Show'; t.setAttribute('aria-label', h ? 'Hide password' : 'Show password'); return; }
   if (e.target.closest('[data-close-auth]')) { e.preventDefault(); location.hash = '#top'; }
 });
-function startSession(u, remember) {
-  root.session = remember ? u.email : null;
-  try { remember ? sessionStorage.removeItem(NS + ':s') : sessionStorage.setItem(NS + ':s', u.email); } catch { }
-  loadUser(u.email); persist();
-  const go = pending || 'home'; pending = 'home';
+function startSession(u) {
+  root.session = u.id;
+  try { sessionStorage.removeItem(NS + ':s'); } catch { }
+  loadUser(u.id); persist();
+  const go = pending || 'home'; pending = null;
   location.hash = '#/' + go;
+}
+function saltBytes(u) {
+  return u.salt ? new Uint8Array(u.salt.match(/../g).map(b => parseInt(b, 16))) : newSalt();
+}
+async function loginUser(u, pw) {
+  const isLegacy = !u.salt;
+  let verified = isLegacy ? u.hash === legacyHash(u.email || u.name, pw) : u.hash === await hashPw(pw, saltBytes(u));
+  if (!verified && !isLegacy) {
+    verified = u.hash === legacyHash(u.email || u.name, pw);
+    if (verified) {
+      const s = newSalt(); u.salt = [...s].map(x => x.toString(16).padStart(2, '0')).join('');
+      u.hash = await hashPw(pw, s);
+    }
+  }
+  if (verified && isLegacy) {
+    const s = newSalt(); u.salt = [...s].map(x => x.toString(16).padStart(2, '0')).join('');
+    u.hash = await hashPw(pw, s);
+  }
+  return verified;
 }
 forms.login.addEventListener('submit', async e => {
   e.preventDefault(); clearErrs();
-  const email = $('#l-email').value.trim().toLowerCase(), pw = $('#l-pw').value; let ok = true;
-  if (!validEmail(email)) { fieldErr('l-email', 'Enter a valid email address.'); ok = false; }
+  const name = $('#l-name').value.trim(), pw = $('#l-pw').value; let ok = true;
+  if (!name) { fieldErr('l-name', 'Enter your nickname.'); ok = false; }
   if (!pw) { fieldErr('l-pw', 'Enter your password.'); ok = false; }
   if (!ok) return;
-  const u = root.users.find(x => x.email === email);
-  if (!u || u.hash !== await hashPw(email, pw)) return banner('Incorrect email or password. Check your details, or create an account.');
-  const rem = $('#l-remember').checked; forms.login.reset(); $('#l-remember').checked = true; startSession(u, rem);
+  const u = root.users.find(x => x.name === name);
+  if (!u || !await loginUser(u, pw)) return banner('Incorrect nickname or password. Check your details, or create an account.');
+  forms.login.reset(); startSession(u);
 });
 forms.signup.addEventListener('submit', async e => {
   e.preventDefault(); clearErrs();
-  const name = $('#s-name').value.trim(), email = $('#s-email').value.trim().toLowerCase(), pw = $('#s-pw').value, pw2 = $('#s-pw2').value; let ok = true;
-  if (name.length < 2) { fieldErr('s-name', 'Enter your full name.'); ok = false; }
-  if (!validEmail(email)) { fieldErr('s-email', 'Enter a valid email address.'); ok = false; }
-  else if (root.users.some(x => x.email === email)) { fieldErr('s-email', 'An account with this email already exists on this device.'); ok = false; }
+  const name = $('#s-name').value.trim(), email = $('#s-email').value.trim().toLowerCase(), pw = $('#s-pw').value, pw2 = $('#s-pw2').value, bring = $('#s-bring').checked; let ok = true;
+  if (name.length < 2) { fieldErr('s-name', 'Enter your nickname.'); ok = false; }
+  else if (root.users.some(x => x.name === name)) { fieldErr('s-name', 'That nickname is already taken.'); ok = false; }
+  if (email && !validEmail(email)) { fieldErr('s-email', 'Enter a valid email address.'); ok = false; }
+  else if (email && root.users.some(x => x.email === email)) { fieldErr('s-email', 'An account with this email already exists on this device.'); ok = false; }
   if (pw.length < 8) { fieldErr('s-pw', 'Use at least 8 characters.'); ok = false; }
   if (pw2 !== pw) { fieldErr('s-pw2', 'Passwords don’t match.'); ok = false; }
   if (!ok) return;
-  const u = { id: uid(), name, email, hash: await hashPw(email, pw), createdAt: new Date().toISOString() };
-  root.users.push(u); root.data[email] = defaults(); forms.signup.reset();
-  startSession(u, true); toast('Account created. Welcome, ' + name.split(' ')[0] + '.');
-});
-forms.forgot.addEventListener('submit', async e => {
-  e.preventDefault(); clearErrs();
-  const email = $('#f-email').value.trim().toLowerCase(), pw = $('#f-pw').value; let ok = true;
-  const u = root.users.find(x => x.email === email);
-  if (!validEmail(email)) { fieldErr('f-email', 'Enter a valid email address.'); ok = false; }
-  else if (!u) { fieldErr('f-email', 'No account with this email on this device.'); ok = false; }
-  if (pw.length < 8) { fieldErr('f-pw', 'Use at least 8 characters.'); ok = false; }
-  if (!ok) return;
-  u.hash = await hashPw(email, pw); persist(); forms.forgot.reset();
-  location.hash = '#/login'; setTimeout(() => banner('Password updated. Log in with your new password.', 'success'), 50);
+  const salt = newSalt();
+  const u = { id: uid(), name, email: email || null, hash: await hashPw(pw, salt), salt: [...salt].map(x => x.toString(16).padStart(2, '0')).join(''), createdAt: new Date().toISOString() };
+  root.users.push(u);
+  if (bring && root.data.guest) { root.data[u.id] = root.data.guest; delete root.data.guest; toast('Your guest workspace moved to your new account.'); }
+  else root.data[u.id] = defaults();
+  forms.signup.reset(); startSession(u); toast('Account created. Welcome, ' + name + '.');
 });
 function logout() {
   root.session = null; try { sessionStorage.removeItem(NS + ':s'); } catch { }
@@ -230,13 +271,15 @@ function render() {
   $$('[data-nav]').forEach(a => a.getAttribute('aria-current') === 'page' && a.removeAttribute('aria-current'));
   const n = $(`[data-nav="${cur}"]`); if (n) n.setAttribute('aria-current', 'page');
   $('#me-name').textContent = user.name; $('#me-av').textContent = initials(user.name);
-  $('#top-title').textContent = TITLES[cur];
-  document.title = TITLES[cur] + ' · Student Essentials';
+  const title = cur === 'notfound' ? 'Page not found' : TITLES[cur];
+  $('#top-title').textContent = title;
+  document.title = title + ' · Student Essentials';
   view.innerHTML = V[cur]();
   updateThemeUI();
   if (AFTER[cur]) AFTER[cur]();
   paintTimer();
   view.classList.remove('view-in'); void view.offsetHeight; view.classList.add('view-in');
+  const h = view.querySelector('h1'); if (h) { h.setAttribute('tabindex', '-1'); h.focus(); }
 }
 const rerender = () => { const y = $('#stage').scrollTop; render(); $('#stage').scrollTop = y; };
 const AFTER = {};
@@ -613,10 +656,19 @@ V.picker = () => head('Random picker', 'One option per line. Great for groups, t
 V.account = () => head(`${esc(user.name)}<span class="acc-gear">${ic('settings')}</span>`, 'Your profile and your data. Everything lives in this browser.') + `
   <div class="card" style="max-width:560px"><h2>Appearance</h2><p class="muted" style="font-size:.85rem">Choose how this app looks. Your preference is saved.</p>
     <div class="theme-card"><div class="theme-row"><span class="theme-label">${!document.body.classList.contains('dark')?'Light':'Dark'}</span><button class="segment theme-switch" data-act="theme" data-t="${document.body.classList.contains('dark')?'light':'dark'}" aria-pressed="${!document.body.classList.contains('dark')}">${document.body.classList.contains('dark')?'🌙':'☀️'}</button></div><p class="muted" style="font-size:.8rem;margin-top:.4rem">Your preference is saved automatically.</p></div></div>
-  <form class="card" data-form="profile" style="max-width:560px"><h2>Profile</h2><div class="field"><label for="a-n">Display name</label><input class="input" id="a-n" name="name" required value="${esc(user.name)}"></div><div class="field"><label for="a-e">Email</label><input class="input" id="a-e" value="${esc(user.email)}" readonly style="background:var(--lav)"></div><div><button class="btn btn-primary">Save changes</button></div></form>
+  <form class="card" data-form="profile" style="max-width:560px"><h2>Profile</h2><div class="field"><label for="a-n">Nickname</label><input class="input" id="a-n" name="name" required value="${esc(user.name)}"></div><div class="field"><label for="a-e">Email (optional)</label><input class="input" id="a-e" name="email" type="email" value="${esc(user.email || '')}"></div><p class="hint" style="font-size:.8rem;margin-top:.35rem">This account is local to this device. It keeps your workspaces separate on a shared computer — it isn’t a security boundary, and it can’t be reset remotely. Export a backup so you can restore your data.</p><div><button class="btn btn-primary">Save changes</button></div></form>
   <div class="card lav" style="max-width:560px"><h2>Backup</h2><p class="muted" style="font-size:.9rem">Download your data as a file, or restore from one. This is the only way to move your workspace to another device.</p>
     <div style="display:flex;gap:.6rem;flex-wrap:wrap"><button class="btn btn-primary btn-sm" data-act="export">Export backup</button><label class="btn btn-ghost btn-sm" style="cursor:pointer">Import backup<input type="file" accept="application/json,.json" data-in="import" hidden></label></div></div>
   <div class="card" style="max-width:560px"><h2>Danger zone</h2><div style="display:flex;gap:.6rem;flex-wrap:wrap"><button class="btn btn-danger btn-sm" data-act="clear-data">Clear all data</button><button class="btn btn-danger btn-sm" data-act="del-account">Delete account</button><button class="btn btn-ghost btn-sm" data-act="logout">Log out</button></div></div>`;
+
+V.notfound = () => head('Page not found', `The page “#/${cur}” doesn’t exist.`) + `
+  <div class="card" style="max-width:560px;margin-inline:auto">
+    <h2>Page not found</h2>
+    <p class="muted">We couldn’t find that tool. Pick one from the menu, or go home.</p>
+    <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem">
+      <a class="btn btn-primary" href="#/home">Go home</a>
+    </div>
+  </div>`;
 
 /* ================= Event handlers ================= */
 const gv = (f, n) => f.elements.namedItem(n).value;
@@ -631,7 +683,7 @@ const FORMS = {
   budget: f => setBudget(gv(f, 'amount')),
   'sv-goal': f => { const t = parseFloat(gv(f, 'target')); if (!(t > 0)) return; Object.assign(D.savings, { title: gv(f, 'title').trim(), target: t }); save(); rerender(); toast('Goal saved.'); },
   'sv-add': (f, e) => { const a = parseFloat(gv(f, 'amount')), sign = +(e.submitter && e.submitter.dataset.sign || 1); if (!(a > 0)) return; if (sign < 0 && a > D.savings.saved) return toast('You can’t withdraw more than you’ve saved.', 'error'); D.savings.saved += sign * a; D.savings.log.unshift({ amt: sign * a, ts: new Date().toISOString() }); save(); rerender(); },
-  profile: f => { const n = gv(f, 'name').trim(); if (n.length < 2) return; user.name = n; save(); rerender(); toast('Profile updated.'); }
+  profile: f => { const n = gv(f, 'name').trim(); if (n.length < 2) return; user.name = n; user.email = gv(f, 'email').trim() || null; save(); rerender(); toast('Profile updated.'); }
 };
 function addExpense(item, cat, amt) { const a = parseFloat(amt); if (!item.trim() || !(a > 0)) return; D.expenses.unshift({ id: uid(), item: item.trim(), cat, amount: a, ts: new Date().toISOString() }); save(); rerender(); toast('Expense added.'); }
 function setBudget(v) { const a = parseFloat(v); if (isNaN(a) || a < 0) return; D.budget = a; save(); rerender(); toast('Weekly allowance updated.'); }
@@ -664,8 +716,8 @@ const ACTS = {
     const blob = new Blob([JSON.stringify({ app: 'student-essentials', version: 1, exportedAt: new Date().toISOString(), data: D }, null, 2)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `student-essentials-backup-${ymd(new Date())}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   },
-  'clear-data': () => { if (confirm('Clear all tasks, classes, budget, notes and study logs? This can’t be undone.')) { D = root.data[user.email] = defaults(); save(); tReset(); toast('Workspace cleared.'); } },
-  'del-account': () => { if (confirm('Delete your account and all its data from this device?')) { root.users = root.users.filter(u => u.email !== user.email); delete root.data[user.email]; logout(); } },
+  'clear-data': () => { if (confirm('Clear all tasks, classes, budget, notes and study logs? This can’t be undone.')) { D = root.data[user.id] = defaults(); save(); tReset(); toast('Workspace cleared.'); } },
+  'del-account': () => { if (confirm('Delete your account and all its data from this device?')) { root.users = root.users.filter(u => u.id !== user.id); delete root.data[user.id]; logout(); } },
   theme: b => {
     const t = b.dataset.t;
     if (t === 'dark') { document.body.classList.add('dark'); localStorage.setItem('se-theme', 'dark'); } else { document.body.classList.remove('dark'); localStorage.setItem('se-theme', 'light'); }
@@ -693,7 +745,7 @@ const INS = {
   import: (el, e) => {
     if (e.type !== 'change' || !el.files[0]) return;
     const r = new FileReader();
-    r.onload = () => { try { const j = JSON.parse(r.result); if (!j.data || typeof j.data !== 'object') throw 0; D = root.data[user.email] = Object.assign(defaults(), j.data); save(); rerender(); toast('Backup imported.'); } catch { toast('That file isn’t a valid backup.', 'error'); } };
+    r.onload = () => { try { const j = JSON.parse(r.result); if (!j.data || typeof j.data !== 'object') throw 0; D = root.data[user.id] = Object.assign(defaults(), j.data); save(); rerender(); toast('Backup imported.'); } catch { toast('That file isn’t a valid backup.', 'error'); } };
     r.readAsText(el.files[0]);
   }
 };

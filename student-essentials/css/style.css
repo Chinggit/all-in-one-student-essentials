@@ -99,6 +99,9 @@ a { color: inherit; }
 .icon-btn:hover { background: var(--lav); }
 .link-btn { background: none; border: 0; padding: 0; color: var(--brand); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
+/* Skip link — visible on keyboard focus */
+#skip-link:focus { position: fixed; top: .5rem; left: .5rem; z-index: 200; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; background: var(--brand); color: #fff; padding: .5rem 1rem; border-radius: 8px; font-weight: 600; }
+
 .field { display: grid; gap: .4rem; min-width: 0; }
 .field > label, .label { font-size: .85rem; font-weight: 600; }
 .input {
@@ -112,7 +115,6 @@ textarea.input { min-height: 120px; resize: vertical; line-height: 1.5; }
 .hint { font-size: .8rem; color: var(--muted); }
 .pw-row { display: flex; gap: .5rem; }
 .pw-row .input { flex: 1; min-width: 0; }
-.check { display: inline-flex; gap: .6rem; align-items: center; font-size: .9rem; }
 input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--brand); flex: none; }
 
 /* ---------- Landing ---------- */

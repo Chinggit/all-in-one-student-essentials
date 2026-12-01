@@ -41,7 +41,7 @@
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
 </svg>
 
-<a class="sr-only" href="#features">Skip to content</a>
+<a class="sr-only" id="skip-link" href="#features">Skip to content</a>
 
 <!-- ================= LANDING ================= -->
 <div id="landing">
@@ -59,14 +59,15 @@
     </div>
   </header>
 
-  <main id="top">
+  <main id="top" tabindex="-1">
     <section class="hero">
       <div class="wrap hero-grid">
         <div>
-          <h1>Your school day, in one place.</h1>
+          <h1 tabindex="-1">Your school day, in one place.</h1>
           <p class="lead">Open it and see your next class, what’s due, and how much allowance is left. No setup tour, no server, nothing to sync.</p>
           <div class="hero-cta">
-            <a class="btn btn-primary" href="#/signup" data-start>Get started free</a>
+            <a class="btn btn-primary" href="#/home" data-start>Open Student Essentials</a>
+            <a class="btn btn-ghost" href="#/signup" data-start>Create account</a>
             <a class="btn btn-ghost" href="#features">See what’s inside</a>
           </div>
           <p class="hero-note">Works on phones and laptops. Your data stays in your browser.</p>
@@ -94,6 +95,7 @@
           <div class="step"><h3>List your tasks</h3><p>Give each one a due date and a priority.</p></div>
           <div class="step"><h3>Check Today daily</h3><p>See your next class and tick off finished work.</p></div>
         </div>
+        <div style="text-align:center;margin-top:2rem"><a class="btn btn-primary" href="#/signup" data-start>Get started</a></div>
       </div>
     </section>
 
@@ -142,36 +144,26 @@
 
         <form id="login-form" class="auth-form" novalidate>
           <div><h1 id="auth-title">Log in</h1><p class="sub">Welcome back.</p></div>
-          <div class="field"><label for="l-email">Email</label><input class="input" id="l-email" type="email" autocomplete="email" required aria-describedby="l-email-e" /><p class="err" id="l-email-e"></p></div>
+          <div class="field"><label for="l-name">Nickname</label><input class="input" id="l-name" autocomplete="username" required aria-describedby="l-name-e" /><p class="err" id="l-name-e"></p></div>
           <div class="field"><label for="l-pw">Password</label>
             <div class="pw-row"><input class="input" id="l-pw" type="password" autocomplete="current-password" required aria-describedby="l-pw-e" /><button class="btn btn-ghost" type="button" data-toggle-pw="l-pw" aria-label="Show password">Show</button></div>
             <p class="err" id="l-pw-e"></p></div>
-          <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center">
-            <label class="check"><input type="checkbox" id="l-remember" checked />Remember me</label>
-            <button type="button" class="link-btn" data-auth="forgot" style="font-size:.85rem">Forgot password?</button>
-          </div>
           <button class="btn btn-primary btn-block" type="submit">Log in</button>
           <p class="muted" style="font-size:.9rem">New here? <button type="button" class="link-btn" data-auth="signup">Create account</button></p>
         </form>
 
         <form id="signup-form" class="auth-form" novalidate hidden>
           <div><h1>Create account</h1><p class="sub">Free, and it stays on this device.</p></div>
-          <div class="field"><label for="s-name">Full name</label><input class="input" id="s-name" autocomplete="name" required aria-describedby="s-name-e" /><p class="err" id="s-name-e"></p></div>
-          <div class="field"><label for="s-email">Email</label><input class="input" id="s-email" type="email" autocomplete="email" required aria-describedby="s-email-e" /><p class="err" id="s-email-e"></p></div>
+          <div class="field"><label for="s-name">Nickname</label><input class="input" id="s-name" autocomplete="username" required aria-describedby="s-name-e" /><p class="err" id="s-name-e"></p></div>
+          <div class="field"><label for="s-email">Email (optional)</label><input class="input" id="s-email" type="email" autocomplete="email" aria-describedby="s-email-e" /><p class="err" id="s-email-e"></p></div>
+          <div class="field"><label class="check"><input type="checkbox" id="s-bring" />Bring my guest workspace into this account</label></div>
           <div class="field"><label for="s-pw">Password</label>
             <div class="pw-row"><input class="input" id="s-pw" type="password" autocomplete="new-password" required aria-describedby="s-pw-h s-pw-e" /><button class="btn btn-ghost" type="button" data-toggle-pw="s-pw" aria-label="Show password">Show</button></div>
             <p class="hint" id="s-pw-h">At least 8 characters.</p><p class="err" id="s-pw-e"></p></div>
           <div class="field"><label for="s-pw2">Confirm password</label><input class="input" id="s-pw2" type="password" autocomplete="new-password" required aria-describedby="s-pw2-e" /><p class="err" id="s-pw2-e"></p></div>
+          <p class="hint" style="font-size:.8rem;color:var(--muted);margin-top:.35rem">This account is local to this device. It keeps your workspaces separate on a shared computer — it isn’t a security boundary, and it can’t be reset remotely. Export a backup from Account so you can restore your data.</p>
           <button class="btn btn-primary btn-block" type="submit">Create account</button>
           <p class="muted" style="font-size:.9rem">Already have one? <button type="button" class="link-btn" data-auth="login">Log in</button></p>
-        </form>
-
-        <form id="forgot-form" class="auth-form" novalidate hidden>
-          <div><h1>Reset password</h1><p class="sub">Accounts live only on this device, so there’s no email to send. Choose a new password for your account here.</p></div>
-          <div class="field"><label for="f-email">Email</label><input class="input" id="f-email" type="email" autocomplete="email" required aria-describedby="f-email-e" /><p class="err" id="f-email-e"></p></div>
-          <div class="field"><label for="f-pw">New password</label><input class="input" id="f-pw" type="password" autocomplete="new-password" required aria-describedby="f-pw-e" /><p class="err" id="f-pw-e"></p></div>
-          <button class="btn btn-primary btn-block" type="submit">Set new password</button>
-          <button type="button" class="link-btn" data-auth="login" style="justify-self:start">Back to log in</button>
         </form>
       </div>
     </div>

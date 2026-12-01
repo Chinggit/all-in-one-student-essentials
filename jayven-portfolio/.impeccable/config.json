@@ -1,0 +1,23 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-01T01:50:27.294Z",
+        "reason": "User-confirmed typography update: Playfair Display for headings and Inter for body text adds the required personality."
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-01T01:50:43.962Z",
+        "reason": "False positive: the rule triggers on nonexistent .pill element."
+      }
+    ]
+  }
+}
